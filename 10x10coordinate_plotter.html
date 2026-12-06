@@ -1,0 +1,303 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>20 x 20 Coordinate Plotter</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+        background: #f4f6f8;
+    }
+
+    h2 {
+        text-align: center;
+    }
+
+    .container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 35px;
+        justify-content: center;
+        align-items: flex-start;
+    }
+
+    .input-area {
+        background: white;
+        padding: 15px;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px #ccc;
+    }
+
+    .input-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+    }
+
+    .input-row label {
+        width: 25px;
+        font-weight: bold;
+    }
+
+    input {
+        width: 65px;
+        padding: 6px;
+        border: 1px solid #aaa;
+        border-radius: 4px;
+    }
+
+    .grid-area {
+        background: white;
+        padding: 15px;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px #ccc;
+    }
+
+    canvas {
+        border: 1px solid #333;
+        background: white;
+        max-width: 100%;
+    }
+
+    button {
+        margin-top: 12px;
+        padding: 9px 18px;
+        background: #1976d2;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+    }
+
+    button:hover {
+        background: #0d47a1;
+    }
+
+    .instructions {
+        font-size: 13px;
+        color: #555;
+        margin-bottom: 12px;
+    }
+</style>
+</head>
+
+<body>
+
+<h2>20 x 20 Coordinate Plotter</h2>
+
+<div class="container">
+
+    <div class="input-area">
+        <h3>Coordinate Inputs</h3>
+        <p class="instructions">
+            Enter X and Y coordinates (0 to 20).
+            Points are plotted automatically.
+        </p>
+
+        <div id="inputs"></div>
+
+        <button onclick="clearAll()">Clear All</button>
+    </div>
+
+    <div class="grid-area">
+        <h3>Coordinate Grid</h3>
+        <canvas id="grid" width="500" height="500"></canvas>
+        <p class="instructions">
+            Red dots = Coordinates |
+            Blue lines = Connecting points
+        </p>
+        <div id="status"></div>
+    </div>
+
+</div>
+
+<script>
+
+const ROWS = 20;
+const GRID_SIZE = 20;
+
+const canvas = document.getElementById("grid");
+const ctx = canvas.getContext("2d");
+
+const CELL = canvas.width / GRID_SIZE;
+
+// Create 20 rows of X and Y input boxes
+const inputContainer = document.getElementById("inputs");
+
+for (let i = 0; i < ROWS; i++) {
+
+    const row = document.createElement("div");
+    row.className = "input-row";
+
+    row.innerHTML = `
+        <label>${i + 1}.</label>
+        <input type="number" min="0" max="20"
+               step="any" id="x${i}" placeholder="X">
+        <input type="number" min="0" max="20"
+               step="any" id="y${i}" placeholder="Y">
+    `;
+
+    inputContainer.appendChild(row);
+
+    document.getElementById(`x${i}`).addEventListener(
+        "input", plotPoints
+    );
+
+    document.getElementById(`y${i}`).addEventListener(
+        "input", plotPoints
+    );
+}
+
+
+// Draw grid
+function drawGrid() {
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Grid lines
+    ctx.strokeStyle = "#cccccc";
+    ctx.lineWidth = 1;
+
+    for (let i = 0; i <= GRID_SIZE; i++) {
+
+        let pos = i * CELL;
+
+        ctx.beginPath();
+        ctx.moveTo(pos, 0);
+        ctx.lineTo(pos, canvas.height);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(0, pos);
+        ctx.lineTo(canvas.width, pos);
+        ctx.stroke();
+    }
+
+    // Axis labels
+    ctx.fillStyle = "#333";
+    ctx.font = "11px Arial";
+
+    for (let i = 0; i <= GRID_SIZE; i++) {
+
+        ctx.fillText(
+            i,
+            i * CELL + 3,
+            canvas.height - 4
+        );
+
+        ctx.fillText(
+            GRID_SIZE - i,
+            3,
+            i * CELL - 3 < 10 ? 10 : i * CELL - 3
+        );
+    }
+}
+
+
+// Read coordinates and plot
+function plotPoints() {
+
+    drawGrid();
+
+    const points = [];
+
+    for (let i = 0; i < ROWS; i++) {
+
+        const xValue = document.getElementById(`x${i}`).value;
+        const yValue = document.getElementById(`y${i}`).value;
+
+        if (xValue === "" || yValue === "") {
+            continue;
+        }
+
+        const x = Number(xValue);
+        const y = Number(yValue);
+
+        if (!Number.isFinite(x) || !Number.isFinite(y) ||
+            x < 0 || x > GRID_SIZE ||
+            y < 0 || y > GRID_SIZE) {
+            continue;
+        }
+
+        points.push({
+            x: x,
+            y: y,
+            row: i + 1
+        });
+    }
+
+    // Draw connecting lines
+    ctx.strokeStyle = "#1565c0";
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+
+    points.forEach((point, index) => {
+
+        const px = point.x * CELL;
+        const py = canvas.height - point.y * CELL;
+
+        if (index === 0) {
+            ctx.moveTo(px, py);
+        } else {
+            ctx.lineTo(px, py);
+        }
+    });
+
+    ctx.stroke();
+
+    // Draw coordinate points
+    points.forEach((point, index) => {
+
+        const px = point.x * CELL;
+        const py = canvas.height - point.y * CELL;
+
+        ctx.beginPath();
+        ctx.arc(px, py, 6, 0, Math.PI * 2);
+
+        ctx.fillStyle = "#e53935";
+        ctx.fill();
+
+        ctx.strokeStyle = "#8e0000";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Point number
+        ctx.fillStyle = "#111";
+        ctx.font = "bold 12px Arial";
+        ctx.fillText(
+            point.row,
+            px + 8,
+            py - 8
+        );
+    });
+
+    document.getElementById("status").innerText =
+        "Total plotted points: " + points.length;
+}
+
+
+// Clear inputs and grid
+function clearAll() {
+
+    for (let i = 0; i < ROWS; i++) {
+        document.getElementById(`x${i}`).value = "";
+        document.getElementById(`y${i}`).value = "";
+    }
+
+    plotPoints();
+}
+
+
+// Initial display
+plotPoints();
+
+</script>
+
+</body>
+</html>
